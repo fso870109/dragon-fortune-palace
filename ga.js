@@ -1,4 +1,4 @@
-/* v28.157 web-only GA4. Never loads gtag inside the Capacitor Android app. */
+/* v28.163 web-only GA4. Never loads gtag inside the Capacitor Android app. */
 (function(){
 try{
   if(window.__dfpGaInit)return;
@@ -70,6 +70,8 @@ try{
         w.__dfpGa=1;
         window.spin=w;
       }
+      var b=document.getElementById('spinBtn');
+      if(b&&window.spin&&window.spin.__dfpGa&&b.onclick&&!b.onclick.__dfpGa)b.onclick=window.spin;
     }catch(e){}
   }
 
