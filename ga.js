@@ -1,4 +1,4 @@
-/* v28.163 web-only GA4. Never loads gtag inside the Capacitor Android app. */
+/* v28.164 web-only GA4. Never loads gtag inside the Capacitor Android app. */
 (function(){
 try{
   if(window.__dfpGaInit)return;
@@ -48,12 +48,28 @@ try{
   var path=(location.pathname||'').split('/').pop()||'';
   var mid=path.replace(/\.html$/,'');
   if(mid==='index'||mid===''||mid==='.')mid='';
+  // Keep select_machine (not a new game_start): it already has history and fires when a machine page actually loads.
   if(MACH[mid])send('select_machine',{machine_name:MACH[mid],machine_id:mid});
+  if(mid==='shop')send('view_shop',{});
 
-  var spinN=0,spinSent=0,spinT=0;
+  if(!mid){
+    function ready(){
+      try{
+        if(window.__dfpReadySent)return;
+        window.__dfpReadySent=1;
+        send('first_screen_ready',{age_gate:document.getElementById('ageGate')?'1':'0'});
+      }catch(e){}
+    }
+    if(document.readyState==='complete')setTimeout(ready,0);
+    else addEventListener('load',ready);
+  }
+
+  var spinN=0,spinSent=0,spinT=0,spinDup=0;
   function reportSpin(){
-    spinN++;
     var now=Date.now();
+    if(spinDup&&now-spinDup<200)return;
+    spinDup=now;
+    spinN++;
     if(spinT&&now-spinT<8000)return;
     var n=spinN-spinSent;
     if(n<=0)return;
@@ -72,6 +88,10 @@ try{
       }
       var b=document.getElementById('spinBtn');
       if(b&&window.spin&&window.spin.__dfpGa&&b.onclick&&!b.onclick.__dfpGa)b.onclick=window.spin;
+      if(b&&!b.__dfpGaClick){
+        b.__dfpGaClick=1;
+        b.addEventListener('click',function(){try{reportSpin();}catch(e){}},true);
+      }
     }catch(e){}
   }
 
@@ -103,7 +123,17 @@ try{
     }catch(e){}
   }
 
-  function hook(){hookSpin();hookSign();}
+  function hookAge(){
+    try{
+      var d=document.getElementById('ageGate');
+      if(!d||d.__dfpGa)return;
+      d.__dfpGa=1;
+      var btn=d.querySelector('.agY');
+      if(btn)btn.addEventListener('click',function(){try{send('age_gate_accept',{});}catch(e){}},true);
+    }catch(e){}
+  }
+
+  function hook(){hookSpin();hookSign();hookAge();}
   hook();
   if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',hook);
   addEventListener('load',hook);
